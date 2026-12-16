@@ -1,0 +1,37 @@
+{
+  "train_rows": 48000,
+  "val_rows": 12000,
+  "train_dates": [
+    "2025-01-01",
+    "2025-10-31"
+  ],
+  "val_dates": [
+    "2025-11-01",
+    "2025-12-31"
+  ],
+  "negative_weights_train": 292,
+  "negative_weights_val": 145,
+  "missing_weight_train": 300,
+  "missing_market_index_train": 374,
+  "weight_at_cap_train": 1204,
+  "label_outliers_flagged": 677,
+  "label_outliers_high": 340,
+  "label_outliers_low": 337,
+  "unseen_cities_in_val": [
+    "Allentown",
+    "Charlotte",
+    "Chicago",
+    "Jackson",
+    "Knoxville",
+    "Laredo",
+    "Norfolk",
+    "San Diego"
+  ],
+  "val_rows_with_unseen_city": 1447,
+  "adversarial_auc": {
+    "AUC all label-free features": 0.9550308038194445,
+    "AUC without market_index": 0.7407179973958333,
+    "AUC market_index only": 0.7912852526041666,
+    "AUC geography/equipment/weight/distance only": 0.5576842335069444
+  }
+}
