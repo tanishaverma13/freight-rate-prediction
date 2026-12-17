@@ -12,8 +12,8 @@ def metrics(y, p):
 
 
 def clean_mask(df):
-    """EVALUATION-ONLY mask of rows whose label is not corrupted (rate within 0.5x-2x of its lane median).
-    Corrupted labels are unpredictable by construction, so we report both 'all labels' and 'clean labels'."""
+    """EVALUATION-ONLY mask of rows whose label is not an outlier (rate within 0.5x-2x of its lane median).
+    Outlier labels are unpredictable by construction, so we report both 'all labels' and 'clean labels'."""
     lm = df.groupby(["pickup", "delivery"])["posted_rate"].transform("median")
     r = df["posted_rate"] / lm
     return (r > 0.5) & (r < 2.0)

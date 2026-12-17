@@ -7,7 +7,7 @@ OUT = ROOT / "outputs"
 
 SEED = 42
 WEIGHT_CAP = 47_500.0          # weights pile up exactly at this value -> physical/system cap
-OUTLIER_LOG_THRESHOLD = 0.35   # |log-residual| above this => corrupted label (noise sd is ~0.06)
+OUTLIER_LOG_THRESHOLD = 0.35   # |log-residual| above this => outlier label (normal noise is well below this)
 TE_SMOOTHING = 15.0            # pseudo-count for target-encoding shrinkage
 TE_FOLDS = 5
 KNN_CITIES = 3                 # neighbours used for the geographic fallback of unseen cities

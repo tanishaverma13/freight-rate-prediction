@@ -53,7 +53,7 @@ def stage_cv(budget=10**9):
     # figure: residual histogram (the gap that justifies the 0.35 threshold)
     fig, ax = plt.subplots(figsize=(7, 3.4)); ax.hist(r.clip(-1.6, 1.6), bins=120, color="#064A56"); ax.set_yscale("log")
     ax.axvline(C.OUTLIER_LOG_THRESHOLD, color="red", ls="--"); ax.axvline(-C.OUTLIER_LOG_THRESHOLD, color="red", ls="--")
-    ax.set_title("Out-of-fold log residual: clean noise vs corrupted labels"); ax.set_xlabel("log(actual / expected rate)")
+    ax.set_title("Out-of-fold log residual: normal noise vs outlier labels"); ax.set_xlabel("log(actual / expected rate)")
     fig.tight_layout(); fig.savefig(FIG / "label_outliers.png", dpi=160); plt.close(fig)
     print(R.groupby("model")[["all_MAPE%", "clean_MAPE%", "clean_MAE", "clean_R2"]].mean().round(3))
 
@@ -88,19 +88,25 @@ def stage_final():
     # ---- December insight figure
     dd = pd.to_datetime(dec.date)
     fig, ax = plt.subplots(figsize=(9, 4))
-    ax.plot(dd, dec.predicted_rate, color="#064A56", lw=2.4, label="Final model (learns quarter-end surge)")
+    ax.plot(dd, dec.predicted_rate, color="#064A56", lw=2.4, label="Final model (learns quarterly cycle)")
     ax.plot(dd, dec.naive_no_calendar, color="#C0392B", lw=2, ls="--", label="Typical model (market_index only)")
     ax.set_ylabel("Predicted rate ($)"); ax.set_title("Lexington -> Fort Wayne, December 2025: what changes if you find the hidden cycle")
     ax.title.set_fontsize(11); ax.legend(frameon=False); ax.grid(axis="y", alpha=.3); ax.spines[["top", "right"]].set_visible(False)
     fig.autofmt_xdate(); fig.tight_layout(); fig.savefig(FIG / "december_compare.png", dpi=170); plt.close(fig)
     # ---- evidence figure: hidden quarterly cycle
     c = tr[~flag_label_outliers(tr, cities, daily)[0]].copy()
-    mp = FreightModel(cities, daily, n_seeds=1, use_calendar=False).fit(tr)
-    c["resid"] = np.log(c.posted_rate / mp.predict(c))
-    g = c.groupby("date").resid.mean()
-    fig, ax = plt.subplots(figsize=(9, 3.6)); ax.plot(g.index, g.values * 100, color="#064A56")
+    c["y"] = np.log(c.posted_rate / c.distance); c["ld"] = np.log(c.distance)
+    c["mi"] = c.market_index.fillna(c.date.map(daily.mi_daily)); c["w"] = c.weight.fillna(c.weight.median())
+    lane = c.pickup + ">" + c.delivery
+    cols = ["y", "ld", "mi", "w"]
+    dm = c[cols] - c.groupby(lane)[cols].transform("mean")           # remove each lane's own average level
+    beta = np.linalg.lstsq(dm[["ld", "mi", "w"]].values, dm.y.values, rcond=None)[0]
+    c["gap"] = dm.y.values - dm[["ld", "mi", "w"]].values @ beta
+    g = c.groupby("date").gap.mean() * 100
+    fig, ax = plt.subplots(figsize=(9, 3.6)); ax.plot(g.index, g.values, color="#064A56")
     for q in ["2025-04-01", "2025-07-01", "2025-10-01"]: ax.axvline(pd.Timestamp(q), color="red", ls=":")
-    ax.set_ylabel("Unexplained rate error (%)"); ax.set_title("Hidden pattern: rates surge ~5% at every quarter end, then reset (red = quarter start)", fontsize=10.5)
+    ax.set_ylabel("Actual vs predicted rate (%)")
+    ax.set_title("Prediction from lane, distance, weight and market index: actual rates run higher at each quarter end", fontsize=9.5)
     ax.spines[["top", "right"]].set_visible(False); fig.tight_layout(); fig.savefig(FIG / "hidden_quarter_cycle.png", dpi=170); plt.close(fig)
     # ---- official scorer
     subprocess.run([sys.executable, "score.py", "--predictions", "validation_predictions.csv",

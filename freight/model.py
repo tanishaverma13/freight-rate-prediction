@@ -11,10 +11,10 @@ def log_rpm(df):
 
 
 def flag_label_outliers(df, cities, daily, threshold=C.OUTLIER_LOG_THRESHOLD, use_quote=True):
-    """Detect corrupted labels with an out-of-fold robust model (no row judges itself).
+    """Detect outlier labels with an out-of-fold robust model (no row judges itself).
 
     A load whose posted rate is far from what a robust model expects given distance/equipment/market/lane
-    (|log residual| > threshold, i.e. rate off by >~40%) is treated as a data-entry/unit error, not signal.
+    (|log residual| > threshold, i.e. rate off by >~40%) is treated as an anomalous record rather than signal.
     """
     y = log_rpm(df)
     fb = FeatureBuilder(cities, daily, use_quote=use_quote, use_calendar=False)
